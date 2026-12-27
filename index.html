@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Interview Prep · Himanshu Kumar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:0 5vw;background:#f4f1e9;color:#192f32;font:16px/1.5 system-ui,sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{padding:24px 0;font:13px monospace}
+header{border-bottom:1px solid #18333555}
+a{color:inherit;text-underline-offset:4px}
+small,.tag{font:600 12px/1.6 monospace;letter-spacing:.08em}
+h1,h2,p{margin:0}
+h1{font:normal clamp(42px,6vw,74px)/1.05 Georgia,serif;letter-spacing:-.05em;margin:34px 0 12px}
+em{color:#a1391b}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);margin:28px 0 10px;background:#fffdf7;border-radius:22px;overflow:hidden;box-shadow:0 12px 40px #4341210b}
+section,aside{padding:clamp(18px,3vw,38px);min-width:0}
+aside{background:#143c3e;color:#f7f3e9}
+h2{line-height:1.13;letter-spacing:-.04em;font-size:clamp(24px,3vw,34px);margin:18px 0}
+#hint,aside p,#words{font-size:14px;color:#4d6264}
+aside p{color:#d1e2de;margin-bottom:16px}
+#meter{display:flex;gap:5px;margin:12px 0}
+#meter i{height:4px;flex:1;border-radius:2px;background:#e1dfda}
+#meter i.on{background:#bd4820}
+textarea{resize:vertical;min-height:175px;margin:20px 0 4px;width:100%;border-radius:10px;background:#f9f7f0;border:1px solid #c1c5be;padding:15px;color:inherit;font:inherit}
+button{font:600 15px system-ui;border:0;background:#183c3d;color:white;padding:13px 18px;border-radius:9px;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:default}
+#back,#clear{background:none;color:inherit;padding-inline:0;text-decoration:underline;text-underline-offset:4px}
+#download{background:#fcd4a9;color:#173738;margin-top:22px;width:100%}
+label{display:flex;align-items:flex-start;font-size:15px;gap:11px;padding:13px 0;border-top:1px solid #ffffff30;cursor:pointer}
+input{accent-color:#bb572a;width:20px;height:20px;flex-shrink:0;margin:1px 0}
+#score{color:#ffc98c}
+.actions{margin-top:20px}
+:focus-visible{outline:3px solid #e98538;outline-offset:3px}
+@media(max-width:760px){main{grid-template-columns:1fr}header{padding:16px 0}h1{margin-top:22px}.actions button{font-size:14px}textarea{min-height:145px}footer{font-size:12px}}
+</style>
+<header><b>HK / INTERVIEW STUDIO</b><a href="https://github.com/codewithimanshu/project-interview-prep">Source ↗</a></header>
+<h1>Explain <em>your project.</em></h1>
+<p>Start with the person you helped. Rehearse five answers and take your notes with you.</p>
+<main>
+<section>
+<div class="line"><small id="step"></small><small id="topic"></small></div>
+<div id="meter" aria-hidden="true"></div>
+<h2 id="question" aria-live="polite"></h2>
+<p id="hint"></p>
+<textarea id="answer" aria-labelledby="question" aria-describedby="hint" placeholder="Write what you would actually say…"></textarea>
+<div class="line"><span id="words"></span><button id="clear">Reset</button></div>
+<div class="line actions"><button id="back">← Back</button><button id="next">Next question →</button></div>
+</section>
+<aside>
+<div class="line"><small>SELF REVIEW</small><small id="score" aria-live="polite"></small></div>
+<h2>Can they picture it?</h2>
+<p>Check each point you can support across your answers. Leave gaps open for your next run.</p>
+<div id="checks"></div>
+<button id="download">Download notes ↓</button>
+</aside>
+</main>
+<footer><a href="https://github.com/codewithimanshu">Himanshu Kumar</a><span>Session only · Save before closing</span></footer>
+<script>
+const el=id=>document.getElementById(id)
+const topics=[
+[/\b(ai|llms?|gpt|model|embeddings?|rag|chatbot)\b/i,'AI','How did you decide whether an answer was good enough?','Describe a test case, a baseline and a failure that made you change the system.'],
+[/\b(database|postgres|mongodb|sql|cache|redis|queries|storage)\b/i,'DATA','Which database operation would slow down first?','Trace one request. Explain the index, cache or schema change you would test.'],
+[/\b(api|backend|server|queue|retry|webhook|payments?)\b/i,'BACKEND','What if the same request arrives twice?','Walk through a timeout, a retry and a way to verify the final state.'],
+[/\b(frontend|react|css|interface|ui|mobile|accessibility|browser)\b/i,'INTERFACE','What happens when someone uses a slow phone?','Name the interaction you tested, the device and the most useful measurement.']]
+function route(text){return topics.find(t=>t[0].test(text))?.slice(1)||['ARCHITECTURE','What happens between the first click and the result?','Name each component and explain where a failure would show up.']}
+const checklist=['I named a real user and the problem.','I explained the part I personally built.','I traced one technical decision.','I described an alternative and its cost.','I backed up the outcome with evidence.']
+const questions=[
+['OPENING','Tell me about a project you built.','Aim for 60 seconds. Describe a user, the problem and what changed. Mention the technology you used.'],
+['OWNERSHIP','Which part did you own?','Pick one decision you made. Explain what your teammates handled.'],
+null,
+['TRADEOFF','What did you choose not to build?','Compare two approaches. Which constraint tipped the decision?'],
+['EVIDENCE','How do you know it helped?','Use a before-and-after measurement or a specific observation. Explain what you still need to verify.']]
+let pos=0,answers=questions.map(()=>''),follow=route('')
+const current=i=>questions[i]||follow
+function summary(a,checked,q){return ['# Project interview notes',...a.map((v,i)=>'## '+(questions[i]||q)[1]+'\n\n'+(v.trim()||'(open)')),'## Self review',checklist.map((v,i)=>'- ['+(checked[i]?'x':' ')+'] '+v).join('\n')].join('\n\n')}
+el('checks').innerHTML=checklist.map(t=>'<label><input type="checkbox">'+t+'</label>').join('')
+const inputs=[...document.querySelectorAll('input')]
+function score(){el('score').textContent=inputs.filter(t=>t.checked).length+' / 5'}
+function count(){
+const n=answers[pos].trim().split(/\s+/).filter(Boolean).length
+el('words').textContent=n+' words · ~'+Math.ceil(n*60/135)+' sec at 135 wpm'
+}
+function render(){
+const [topic,title,tip]=current(pos)
+el('step').textContent='QUESTION 0'+(pos+1)+' / 05'
+el('topic').textContent=topic
+el('question').textContent=title
+el('hint').textContent=tip
+el('answer').value=answers[pos]
+el('meter').innerHTML=questions.map((_,i)=>'<i class="'+(i<=pos?'on':'')+'"></i>').join('')
+el('back').disabled=!pos
+el('next').textContent=pos===4?'Review from start':'Next question →'
+count();score()
+}
+el('checks').onchange=score
+el('answer').oninput=e=>{answers[pos]=e.target.value;count()}
+el('back').onclick=()=>{if(pos){pos--;render()}}
+el('next').onclick=()=>{
+if(pos===1&&!answers[2].trim())follow=route(answers.slice(0,2).join(' '))
+pos=(pos+1)%5;render()
+}
+el('clear').onclick=()=>{if(confirm('Erase all answers and review checks?')){pos=0;answers.fill('');follow=route('');inputs.forEach(t=>t.checked=false);render()}}
+el('download').onclick=()=>{
+const link=document.createElement('a')
+link.href=URL.createObjectURL(new Blob([summary(answers,inputs.map(t=>t.checked),follow)],{type:'text/markdown;charset=utf-8'}))
+link.download='interview-notes.md';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+render()
+</script>
+</html>
